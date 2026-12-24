@@ -1,0 +1,36 @@
+name: InwentaryzatorApp
+
+options:
+  bundleIdPrefix: com.inwentaryzator
+  deploymentTarget:
+    iOS: "17.0"
+  xcodeVersion: "16.0"
+
+packages:
+  Inwentaryzator:
+    path: .
+
+targets:
+  InwentaryzatorApp:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: iOSApp
+        excludes:
+          - Info.plist
+    info:
+      path: iOSApp/Info.plist
+    dependencies:
+      - package: Inwentaryzator
+        product: InwentaryzacjaCore
+      - package: Inwentaryzator
+        product: InwentaryzacjaIOS
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.inwentaryzator.app
+        SWIFT_VERSION: "6.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: NO
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
