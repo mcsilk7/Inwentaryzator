@@ -178,7 +178,7 @@ private struct RoomCaptureViewRepresentable: UIViewRepresentable {
             from dataBox: UncheckedSendableBox<CapturedRoomData>,
             name: String
         ) async throws -> Room {
-            let builder = RoomBuilder(options: [.beautification])
+            let builder = RoomBuilder(options: [])
             let capturedRoom = try await builder.capturedRoom(from: dataBox.value)
             return RoomPlanAdapter.makeRoom(from: capturedRoom, name: name)
         }
