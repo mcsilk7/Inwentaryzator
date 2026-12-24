@@ -1,7 +1,13 @@
 #if canImport(SwiftUI) && canImport(RoomPlan) && os(iOS)
 import SwiftUI
+import UIKit
 import RoomPlan
 import InwentaryzacjaCore
+
+/// Wrapper for passing non-Sendable RoomPlan payloads across isolation boundaries safely.
+private struct UncheckedSendableBox<Value>: @unchecked Sendable {
+    let value: Value
+}
 
 /// Full-screen LiDAR room scanner backed by Apple's `RoomCaptureView`.
 public struct RoomScannerView: View {
@@ -77,7 +83,7 @@ public struct RoomScannerView: View {
                 }
             } else {
                 VStack(spacing: 16) {
-                    Image(systemName: "lidar.scanner")
+                    Image(systemName: "viewfinder")
                         .font(.system(size: 48))
                         .foregroundStyle(.secondary)
                     Text("Brak skanera LiDAR")
@@ -104,12 +110,7 @@ private struct RoomCaptureViewRepresentable: UIViewRepresentable {
     let onComplete: (Room) -> Void
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(
-            roomName: roomName,
-            onProcessingChange: { value in isProcessing = value },
-            onError: { message in errorMessage = message },
-            onComplete: onComplete
-        )
+        Coordinator(parent: self)
     }
 
     func makeUIView(context: Context) -> RoomCaptureView {
@@ -120,6 +121,7 @@ private struct RoomCaptureViewRepresentable: UIViewRepresentable {
     }
 
     func updateUIView(_ uiView: RoomCaptureView, context: Context) {
+        context.coordinator.parent = self
         if !isScanning {
             context.coordinator.stopSession(on: uiView)
         }
@@ -127,22 +129,11 @@ private struct RoomCaptureViewRepresentable: UIViewRepresentable {
 
     @MainActor
     final class Coordinator: NSObject, RoomCaptureSessionDelegate {
-        private let roomName: String
-        private let onProcessingChange: @MainActor (Bool) -> Void
-        private let onError: @MainActor (String) -> Void
-        private let onComplete: @MainActor (Room) -> Void
+        var parent: RoomCaptureViewRepresentable
         private var hasStopped = false
 
-        init(
-            roomName: String,
-            onProcessingChange: @escaping @MainActor (Bool) -> Void,
-            onError: @escaping @MainActor (String) -> Void,
-            onComplete: @escaping @MainActor (Room) -> Void
-        ) {
-            self.roomName = roomName
-            self.onProcessingChange = onProcessingChange
-            self.onError = onError
-            self.onComplete = onComplete
+        init(parent: RoomCaptureViewRepresentable) {
+            self.parent = parent
         }
 
         func startSession(on view: RoomCaptureView) {
@@ -162,30 +153,32 @@ private struct RoomCaptureViewRepresentable: UIViewRepresentable {
             didEndWith data: CapturedRoomData,
             error: (any Error)?
         ) {
-            if let error {
-                Task { @MainActor in
-                    onProcessingChange(false)
-                    onError(error.localizedDescription)
-                }
+            let dataBox = UncheckedSendableBox(value: data)
+            let errorMessage = error?.localizedDescription
+            Task { @MainActor in
+                await self.handleSessionEnd(dataBox: dataBox, errorMessage: errorMessage)
+            }
+        }
+
+        private func handleSessionEnd(
+            dataBox: UncheckedSendableBox<CapturedRoomData>,
+            errorMessage: String?
+        ) async {
+            if let errorMessage {
+                parent.isProcessing = false
+                parent.errorMessage = errorMessage
                 return
             }
 
-            let name = self.roomName
-            Task {
-                do {
-                    let builder = RoomBuilder(options: [.beautification])
-                    let capturedRoom = try await builder.capturedRoom(from: data)
-                    let projectedRoom = RoomPlanAdapter.makeRoom(from: capturedRoom, name: name)
-                    await MainActor.run {
-                        onProcessingChange(false)
-                        onComplete(projectedRoom)
-                    }
-                } catch {
-                    await MainActor.run {
-                        onProcessingChange(false)
-                        onError(error.localizedDescription)
-                    }
-                }
+            do {
+                let builder = RoomBuilder(options: [.beautification])
+                let capturedRoom = try await builder.capturedRoom(from: dataBox.value)
+                let projectedRoom = RoomPlanAdapter.makeRoom(from: capturedRoom, name: parent.roomName)
+                parent.isProcessing = false
+                parent.onComplete(projectedRoom)
+            } catch {
+                parent.isProcessing = false
+                parent.errorMessage = error.localizedDescription
             }
         }
     }

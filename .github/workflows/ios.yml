@@ -33,6 +33,7 @@ jobs:
           xcodebuild \
             -project InwentaryzatorApp.xcodeproj \
             -scheme InwentaryzatorApp \
+            -destination 'generic/platform=iOS' \
             -sdk iphoneos \
             -configuration Release \
             -derivedDataPath build \

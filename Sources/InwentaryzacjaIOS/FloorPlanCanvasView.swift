@@ -1,5 +1,6 @@
 #if canImport(SwiftUI) && os(iOS)
 import SwiftUI
+import UIKit
 import InwentaryzacjaCore
 
 /// Interactive 2D floorplan preview with pinch-to-zoom, pan, dimensions, and DXF/SVG export.
@@ -22,11 +23,11 @@ public struct FloorPlanCanvasView: View {
                 Canvas { context, size in
                     drawRoom(in: &context, size: size)
                 }
-                .background(Color(.systemBackground))
+                .background(Color(uiColor: .systemBackground))
                 .gesture(
-                    MagnificationGesture()
+                    MagnifyGesture()
                         .onChanged { value in
-                            scale = max(0.4, min(lastScale * value, 5.0))
+                            scale = max(0.4, min(lastScale * value.magnification, 5.0))
                         }
                         .onEnded { _ in
                             lastScale = scale
