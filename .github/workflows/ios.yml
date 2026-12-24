@@ -31,6 +31,7 @@ jobs:
       - name: Build unsigned iOS app (Release)
         run: |
           xcodebuild \
+            -quiet \
             -project InwentaryzatorApp.xcodeproj \
             -scheme InwentaryzatorApp \
             -destination 'generic/platform=iOS' \

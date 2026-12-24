@@ -156,30 +156,31 @@ private struct RoomCaptureViewRepresentable: UIViewRepresentable {
             let dataBox = UncheckedSendableBox(value: data)
             let errorMessage = error?.localizedDescription
             Task { @MainActor in
-                await self.handleSessionEnd(dataBox: dataBox, errorMessage: errorMessage)
+                if let errorMessage {
+                    self.parent.isProcessing = false
+                    self.parent.errorMessage = errorMessage
+                    return
+                }
+
+                let name = self.parent.roomName
+                do {
+                    let projectedRoom = try await Self.buildRoom(from: dataBox, name: name)
+                    self.parent.isProcessing = false
+                    self.parent.onComplete(projectedRoom)
+                } catch {
+                    self.parent.isProcessing = false
+                    self.parent.errorMessage = error.localizedDescription
+                }
             }
         }
 
-        private func handleSessionEnd(
-            dataBox: UncheckedSendableBox<CapturedRoomData>,
-            errorMessage: String?
-        ) async {
-            if let errorMessage {
-                parent.isProcessing = false
-                parent.errorMessage = errorMessage
-                return
-            }
-
-            do {
-                let builder = RoomBuilder(options: [.beautification])
-                let capturedRoom = try await builder.capturedRoom(from: dataBox.value)
-                let projectedRoom = RoomPlanAdapter.makeRoom(from: capturedRoom, name: parent.roomName)
-                parent.isProcessing = false
-                parent.onComplete(projectedRoom)
-            } catch {
-                parent.isProcessing = false
-                parent.errorMessage = error.localizedDescription
-            }
+        private nonisolated static func buildRoom(
+            from dataBox: UncheckedSendableBox<CapturedRoomData>,
+            name: String
+        ) async throws -> Room {
+            let builder = RoomBuilder(options: [.beautification])
+            let capturedRoom = try await builder.capturedRoom(from: dataBox.value)
+            return RoomPlanAdapter.makeRoom(from: capturedRoom, name: name)
         }
     }
 }
