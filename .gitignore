@@ -1,0 +1,25 @@
+# Swift Package Manager
+.build/
+.swiftpm/
+Package.resolved
+*.xcodeproj
+*.xcworkspace
+
+# Swift / Clang artifacts
+*.o
+*.d
+*.swiftdoc
+*.swiftmodule
+*.swiftsourceinfo
+
+# VS Code
+.vscode/
+*.code-workspace
+
+# Generated CLI previews
+output/
+
+# OS files
+.DS_Store
+Thumbs.db
+*~
