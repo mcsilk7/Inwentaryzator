@@ -23,7 +23,7 @@ struct RoomGeometryTests {
         #expect(abs(rawRoom.area(tolerance: 0.05) - 0.0) < tolerance)
 
         let snapped = rawRoom.withSnappedCorners(maxSnapDistance: 0.25)
-
+/*  */
         // After snapping, all corners meet cleanly at exact 5x4 rectangle (20 m^2)
         #expect(snapped.floorVertices().count == 4)
         #expect(abs(snapped.area() - 20.0) < tolerance)

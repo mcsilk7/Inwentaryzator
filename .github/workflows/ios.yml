@@ -5,6 +5,9 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-ios:
     runs-on: macos-15
@@ -59,3 +62,14 @@ jobs:
           name: InwentaryzatorApp-unsigned-ipa
           path: InwentaryzatorApp-unsigned.ipa
           retention-days: 14
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v1.0.0-build.${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" \
+            InwentaryzatorApp-unsigned.ipa \
+            --title "Inwentaryzator CAD $TAG" \
+            --notes "Automatyczny build iOS (Swift 6 / Metal / RoomPlan) z commita \`${GITHUB_SHA::7}\`." \
+            --latest
