@@ -7,8 +7,14 @@ options:
   xcodeVersion: "16.0"
 
 packages:
-  Inwentaryzator:
-    path: .
+  CADCore:
+    path: Packages/CADCore
+  CADRenderer:
+    path: Packages/CADRenderer
+  CADScanner:
+    path: Packages/CADScanner
+  CADExport:
+    path: Packages/CADExport
 
 targets:
   InwentaryzatorApp:
@@ -16,21 +22,25 @@ targets:
     platform: iOS
     deploymentTarget: "17.0"
     sources:
-      - path: iOSApp
+      - path: App
         excludes:
           - Info.plist
     info:
-      path: iOSApp/Info.plist
+      path: App/Info.plist
     dependencies:
-      - package: Inwentaryzator
-        product: InwentaryzacjaCore
-      - package: Inwentaryzator
-        product: InwentaryzacjaIOS
+      - package: CADCore
+        product: CADCore
+      - package: CADRenderer
+        product: CADRenderer
+      - package: CADScanner
+        product: CADScanner
+      - package: CADExport
+        product: CADExport
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.inwentaryzator.app
+        PRODUCT_BUNDLE_IDENTIFIER: com.inwentaryzator.cad
         SWIFT_VERSION: "6.0"
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: NO
-        MARKETING_VERSION: "0.1.0"
+        MARKETING_VERSION: "1.0.0"
         CURRENT_PROJECT_VERSION: "1"

@@ -20,8 +20,12 @@ jobs:
           xcodebuild -version
           swift --version
 
-      - name: Run InwentaryzacjaCore unit tests
-        run: swift test
+      - name: Run unit tests across all 4 Swift packages
+        run: |
+          for pkg in CADCore CADRenderer CADScanner CADExport; do
+            echo "=== Testing Packages/$pkg ==="
+            (cd "Packages/$pkg" && swift test)
+          done
 
       - name: Install XcodeGen and generate Xcode project
         run: |
